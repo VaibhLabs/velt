@@ -1,0 +1,53 @@
+{
+  "name": "velt-lang",
+  "version": "0.1.0",
+  "description": "Velt (.vt) — The zero-config, AI-native programming language for agents, APIs, and multi-model automation. Compiles to clean ESM JavaScript with zero cold start.",
+  "type": "module",
+  "license": "MIT",
+  "author": "VaibhLabs <vaibhavhaiyanhi@gmail.com>",
+  "homepage": "https://github.com/VaibhLabs/velt#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VaibhLabs/velt.git"
+  },
+  "bugs": {
+    "url": "https://github.com/VaibhLabs/velt/issues"
+  },
+  "bin": {
+    "velt": "./bin/velt.js"
+  },
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./runtime": "./src/runtime.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "VELT_SPEC.md",
+    "llms.txt",
+    "README.md",
+    "ARCHITECTURE.md",
+    "CONTRIBUTING.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "velt": "node ./bin/velt.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "programming-language",
+    "compiler",
+    "transpiler",
+    "velt",
+    "ai-native",
+    "agents",
+    "llm",
+    "structured-output",
+    "multi-model",
+    "zero-config"
+  ]
+}

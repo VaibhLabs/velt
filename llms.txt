@@ -1,0 +1,166 @@
+# Velt (`.vt`) Language Specification v0.1.0 — AI Guide (`llms.txt`)
+
+Velt is a zero-config, AI-native programming language that compiles to clean ESM JavaScript (`node >= 20`). File extension: `.vt`. Run with `velt run file.vt` (or `--mock` for zero-key offline testing). Validate with `velt check file.vt --json`.
+
+## Rules (Never Violate)
+- No semicolons required; newlines end statements.
+- Never write `async` or `await` — Velt infers async automatically for `ask`, `parallel`, `race`, `retry`, `sleep`, `fetch`, `fetchJson`, `httpPost`, `readFile`, `writeFile`, `readJson`, `writeJson`, and user functions calling them.
+- `const` is immutable; `let` is mutable. Reassigning `const` is compile error `E307`.
+- Double-quoted `"..."` and triple-quoted `"""..."""` strings interpolate `{expr}`. Single-quoted `'...'` strings are raw literals.
+- Comments: `// line` and `/* block (nestable) */`.
+- Logical operators: `and` / `&&`, `or` / `||`, `not` / `!`. Equality: `==` and `!=`.
+
+## Syntax Cheat Sheet
+
+### Imports (Zero Cold Start — full Node & npm access)
+```vt
+use { readFile } from "node:fs/promises"
+use lodash from "npm:lodash"
+use "./helpers.vt" as helpers
+use { helper } from "./helpers.vt"
+```
+
+### Variables, Types & Functions
+```vt
+const app = "Velt"
+let count = 0
+let { title, score } = result
+let [first, ...rest] = items
+
+type Idea = {
+  title: str,
+  why: str,
+  score: num,
+  tags: [str],
+  note?: str
+}
+
+fn greet(name: str = "world") -> str {
+  return "Hello {name}!"
+}
+
+export fn double(n: num) -> num {
+  return n * 2
+}
+```
+Schema types: `str`, `num`, `int`, `float`, `bool`, `null`, `any`, `list`, `obj`, `[T]`, `T?`, `T | U`, `"literal"`, `{ field: T, opt?: T }`, or a named `type`.
+
+### Typed Tools (auto-exported as JSON Schema for AI function calling)
+```vt
+tool getWeather(city: str, unit: str = "c") {
+  "Fetch current weather for a city"
+  return { city, temp: 24, unit, condition: "Clear" }
+}
+```
+
+### Agents, Fallback Chains & Structured AI Calls
+Providers: `gemini` (`GEMINI_API_KEY`/`GOOGLE_API_KEY`), `openai` (`OPENAI_API_KEY`), `anthropic`/`claude` (`ANTHROPIC_API_KEY`), `groq` (`GROQ_API_KEY`), `openrouter` (`OPENROUTER_API_KEY`), `deepseek` (`DEEPSEEK_API_KEY`), `xai`/`grok` (`XAI_API_KEY`), `ollama`, `custom` (needs `baseUrl` + `apiKeyEnv`), `mock`.
+```vt
+agent brain = {
+  model: "gemini:gemini-2.5-flash",
+  fallback: ["openai:gpt-4o-mini", "groq:llama-3.3-70b-versatile", "mock"],
+  system: "Be concise.",
+  tools: [getWeather],
+  temperature: 0.4,
+  retries: 2,
+  timeout: 15000
+}
+
+agent fast = "mock"
+
+// Guaranteed runtime-validated structured output + inline fallback
+let idea = ask brain "One futuristic dev tool" -> Idea fallback {
+  title: "Fallback", why: "Offline", score: 5, tags: ["safe"]
+}
+
+// Inline schema
+let plan = ask fast "3 launch steps" -> { steps: [str], priority: num }
+```
+
+### Concurrency, Resilience, Match & Pipelines
+```vt
+let [pros, cons] = parallel [
+  ask fast "Pros of Velt",
+  ask fast "Cons of Velt"
+]
+
+let fastest = race timeout 5000 [
+  ask fast "Quick answer A",
+  ask fast "Quick answer B"
+]
+
+let data = retry 3 delay 200 {
+  fetchJson("https://api.example.com/status")
+} fallback { ok: false }
+
+let clean = "  Hello Velt  " |> trim |> lower
+
+let tier = match idea.score {
+  9..=10 => "God Tier",
+  7..9 => "Strong",
+  _ => "Iterate"
+}
+```
+
+### Loops & Control Flow
+```vt
+if count > 0 {
+  print("positive")
+} elif count == 0 {
+  print("zero")
+} else {
+  print("negative")
+}
+
+for i in 0..3 { print(i) }          // 0, 1, 2
+for i in 0..=3 { print(i) }         // 0, 1, 2, 3
+for i, item in plan.steps { print("{i}: {item}") }
+
+try {
+  throw "boom"
+} catch err {
+  print(err)
+}
+```
+
+### Zero-Config HTTP Server (`serve`)
+```vt
+serve GET "/api/health" => { ok: true, app }
+
+serve GET "/api/users/:id" => fn(req) {
+  return { id: req.params.id, query: req.query }
+}
+
+serve POST "/api/ask" => fn(req) {
+  let prompt = req.body.prompt ?? "Hello"
+  return { answer: ask fast prompt }
+}
+```
+Auto-starts on `PORT` (default `3000`) with CORS + JSON parsing + `/_velt/health`.
+
+### Built-in Tests
+```vt
+test "pipeline works" {
+  assertEq("  Hi  " |> trim |> lower, "hi")
+}
+```
+Run with `velt test`.
+
+### Production Features Added in v0.1.0
+- Response TTL caching on agents (`cache: 60000`) + `clearAgentCache()`
+- Automatic JSON schema repair prompt retry before failing over (`repair: true` default)
+- Custom HTTP headers on agent configs (`headers: { ... }`) + optional `maxTokens: null`
+- Multi-turn `chat(agent, [{ role, content }], schema?, opts?)`
+- Token usage tracking (`promptTokens`, `completionTokens`, `totalTokens`, `repairs`, `cacheHits`) in `agentStats()`
+- Async collection helpers: `mapAsync(arr, fn, concurrency?)`, `filterAsync(arr, fn)`, `eachAsync(arr, fn)`, `parallelSettled(tasks, timeout?)` (and `map`/`filter` auto-upgrade when given an async `fn`!)
+- Hardened HTTP server: 1 MB body limit (`413`, configurable via `VELT_MAX_BODY_BYTES`), strict JSON `400`, `X-Content-Type-Options: nosniff`, `X-Request-Id`, `30s` request timeout, prod error masking (`NODE_ENV=production`), `SIGINT`/`SIGTERM` graceful shutdown, `response(body, status, headers)`
+- CI-ready CLI flags: `velt check --strict`, `velt fmt --check`, `velt build --minify`, circular import detection (`E402`), JS reserved identifier check (`E308`)
+
+### Built-in Stdlib
+`print`, `log`, `warn`, `error`, `table`, `len`, `typeOf`, `str`, `num`, `bool`, `keys`, `values`, `entries`, `trim`, `upper`, `lower`, `split`, `join`, `replace`, `includes`, `startsWith`, `endsWith`, `range`, `map`, `mapAsync`, `filter`, `filterAsync`, `eachAsync`, `reduce`, `sort`, `unique`, `chunk`, `first`, `last`, `sum`, `min`, `max`, `round`, `floor`, `ceil`, `abs`, `random`, `json`, `parseJson`, `env`, `sleep`, `now`, `uuid`, `hash`, `base64`, `unbase64`, `fetch`, `fetchJson`, `httpPost`, `response`, `readFile`, `writeFile`, `readJson`, `writeJson`, `fileExists`, `parallelSettled`, `chat`, `listen`, `argv`, `exit`, `agentStats`, `resetAgentStats`, `clearAgentCache`, `assert`, `assertEq`, `assertThrows`.
+
+### CLI Workflow for AI Agents
+1. Write `.vt` code.
+2. Run `velt check file.vt --json` to get structured `{ ok, diagnostics: [{ severity, code, message, file, line, col, hint }] }`.
+3. Fix any error using `hint`, format with `velt fmt file.vt --write`.
+4. Verify with `velt run file.vt --mock` or `velt test`.

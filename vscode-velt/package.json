@@ -1,0 +1,34 @@
+{
+  "name": "velt-lang",
+  "displayName": "Velt (.vt)",
+  "description": "Syntax highlighting, bracket configuration, and snippets for the Velt AI-native programming language.",
+  "version": "0.1.0",
+  "publisher": "velt-lang",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "velt",
+        "aliases": ["Velt", "velt"],
+        "extensions": [".vt"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "velt",
+        "scopeName": "source.velt",
+        "path": "./syntaxes/velt.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "velt",
+        "path": "./snippets/velt.json"
+      }
+    ]
+  }
+}

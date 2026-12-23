@@ -1,0 +1,130 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Velt",
+  "scopeName": "source.velt",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#numbers" },
+    { "include": "#functions" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.velt", "match": "//.*$" },
+        { "name": "comment.block.velt", "begin": "/\\*", "end": "\\*/" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.triple.velt",
+          "begin": "\"\"\"",
+          "end": "\"\"\"",
+          "patterns": [
+            { "name": "constant.character.escape.velt", "match": "\\\\." },
+            { "include": "#interpolation" }
+          ]
+        },
+        {
+          "name": "string.quoted.double.velt",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            { "name": "constant.character.escape.velt", "match": "\\\\." },
+            { "include": "#interpolation" }
+          ]
+        },
+        {
+          "name": "string.quoted.single.velt",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            { "name": "constant.character.escape.velt", "match": "\\\\." }
+          ]
+        }
+      ]
+    },
+    "interpolation": {
+      "name": "meta.embedded.expression.velt",
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": { "0": { "name": "punctuation.section.interpolation.begin.velt" } },
+      "endCaptures": { "0": { "name": "punctuation.section.interpolation.end.velt" } },
+      "patterns": [{ "include": "$self" }]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.ai.velt",
+          "match": "\\b(agent|tool|ask|parallel|race|retry|fallback|serve|test)\\b"
+        },
+        {
+          "name": "keyword.control.velt",
+          "match": "\\b(if|elif|else|for|in|while|match|return|break|continue|try|catch|throw|with|delay|timeout)\\b"
+        },
+        {
+          "name": "keyword.declaration.velt",
+          "match": "\\b(let|const|fn|type|use|from|as|export)\\b"
+        },
+        {
+          "name": "keyword.operator.logical.velt",
+          "match": "\\b(and|or|not)\\b"
+        },
+        {
+          "name": "constant.language.velt",
+          "match": "\\b(true|false|null)\\b"
+        },
+        {
+          "name": "constant.language.http.velt",
+          "match": "\\b(GET|POST|PUT|PATCH|DELETE|ALL)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "support.type.primitive.velt",
+          "match": "\\b(str|num|int|float|bool|any|list|map|obj|void)\\b"
+        },
+        {
+          "name": "entity.name.type.velt",
+          "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        { "name": "constant.numeric.hex.velt", "match": "\\b0[xX][0-9a-fA-F_]+\\b" },
+        { "name": "constant.numeric.binary.velt", "match": "\\b0[bB][01_]+\\b" },
+        { "name": "constant.numeric.velt", "match": "\\b[0-9][0-9_]*(\\.[0-9_]+)?([eE][+-]?[0-9_]+)?\\b" }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "match": "\\b(fn|tool)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.velt" },
+            "2": { "name": "entity.name.function.velt" }
+          }
+        },
+        {
+          "name": "entity.name.function.call.velt",
+          "match": "\\b[a-z_][A-Za-z0-9_]*(?=\\s*\\()"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.velt",
+          "match": "\\|>|->|=>|\\?\\?|\\?\\.|\\.\\.=|\\.\\.|\\.\\.\\.|==|!=|<=|>=|&&|\\|\\||\\+=|-=|\\*=|/=|[+\\-*/%=<>!]"
+        }
+      ]
+    }
+  }
+}
