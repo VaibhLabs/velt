@@ -14,7 +14,7 @@
     "url": "https://github.com/VaibhLabs/velt/issues"
   },
   "bin": {
-    "velt": "./bin/velt.js"
+    "velt": "bin/velt.js"
   },
   "main": "./src/index.js",
   "exports": {
